@@ -6,6 +6,7 @@ https://csabapalfi.github.io/wordle/ from the `gh-pages` branch.
 Changes from upstream: every date uses the real NYT answer, read from `answers.js` (calendar icon = archive back
 to 19 Jun 2021, the first puzzle), and the app lives under `/wordle`.
 
+- Set a puzzle: the puzzle icon (top left) takes a secret word and opens `?w=<code>` (reversed, base64), for the other player to solve. It does not count in stats or touch the daily game.
 - `scripts/deploy.sh` fetches new answers (cached in `scripts/answers.json`, up to today only) and force-pushes
   `build/` to `gh-pages`. A daily systemd timer runs it.
 - Rebuild: `npm ci && NODE_OPTIONS=--openssl-legacy-provider npm run build && scripts/deploy.sh`

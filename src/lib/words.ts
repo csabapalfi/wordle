@@ -128,11 +128,48 @@ export const getWordOfDay = (index: number) => {
   return localeAwareUpperCase(WORDS[index % WORDS.length])
 }
 
+// Set-a-puzzle: the word travels in ?w=, reversed and base64'd so the solver can't read it off the URL.
+export const encodePuzzle = (word: string) =>
+  btoa(localeAwareLowerCase(word).split('').reverse().join('')).replace(
+    /=+$/,
+    ''
+  )
+
+const decodePuzzle = (code: string) => {
+  try {
+    const word = localeAwareUpperCase(atob(code).split('').reverse().join(''))
+    return /^[A-Z]{5}$/.test(word) ? word : null
+  } catch (e) {
+    return null
+  }
+}
+
+export const customWord = (() => {
+  const w = queryString.parse(window.location.search).w
+  return typeof w === 'string' ? decodePuzzle(w) : null
+})()
+export const isCustomGame = customWord !== null
+
+export const isValidPuzzleWord = (word: string) =>
+  /^[a-z]{5}$/.test(localeAwareLowerCase(word)) &&
+  (WORDS.includes(localeAwareLowerCase(word)) ||
+    VALID_GUESSES.includes(localeAwareLowerCase(word)))
+
 export const getSolution = (gameDate: Date) => {
+  if (customWord) {
+    return {
+      solution: customWord,
+      solutionGameDate: gameDate,
+      solutionIndex: -1,
+      tomorrow: getNextGameDate(gameDate).valueOf(),
+    }
+  }
   const nextGameDate = getNextGameDate(gameDate)
   const index = getIndex(gameDate)
   const answer = ANSWERS[formatISO(gameDate, { representation: 'date' })]
-  const wordOfTheDay = answer ? localeAwareUpperCase(answer) : getWordOfDay(index)
+  const wordOfTheDay = answer
+    ? localeAwareUpperCase(answer)
+    : getWordOfDay(index)
   return {
     solution: wordOfTheDay,
     solutionGameDate: gameDate,
@@ -142,7 +179,7 @@ export const getSolution = (gameDate: Date) => {
 }
 
 export const getGameDate = () => {
-  if (getIsLatestGame()) {
+  if (isCustomGame || getIsLatestGame()) {
     return getToday()
   }
 
@@ -162,7 +199,10 @@ export const getGameDate = () => {
 export const setGameDate = (d: Date) => {
   try {
     if (d < getToday()) {
-      window.location.href = window.location.pathname + '?d=' + formatISO(d, { representation: 'date' })
+      window.location.href =
+        window.location.pathname +
+        '?d=' +
+        formatISO(d, { representation: 'date' })
       return
     }
   } catch (e) {
@@ -172,6 +212,9 @@ export const setGameDate = (d: Date) => {
 }
 
 export const getIsLatestGame = () => {
+  if (isCustomGame) {
+    return false
+  }
   if (!ENABLE_ARCHIVED_GAMES) {
     return true
   }

@@ -1,6 +1,6 @@
 import './App.css'
 
-import { ClockIcon } from '@heroicons/react/outline'
+import { ClockIcon, PuzzleIcon } from '@heroicons/react/outline'
 import { format } from 'date-fns'
 import { default as GraphemeSplitter } from 'grapheme-splitter'
 import { useEffect, useState } from 'react'
@@ -12,6 +12,7 @@ import { Keyboard } from './components/keyboard/Keyboard'
 import { DatePickerModal } from './components/modals/DatePickerModal'
 import { InfoModal } from './components/modals/InfoModal'
 import { MigrateStatsModal } from './components/modals/MigrateStatsModal'
+import { SetPuzzleModal } from './components/modals/SetPuzzleModal'
 import { SettingsModal } from './components/modals/SettingsModal'
 import { StatsModal } from './components/modals/StatsModal'
 import { Navbar } from './components/navbar/Navbar'
@@ -46,6 +47,7 @@ import {
   findFirstUnusedReveal,
   getGameDate,
   getIsLatestGame,
+  isCustomGame,
   isWinningWord,
   isWordInWordList,
   setGameDate,
@@ -70,6 +72,7 @@ function App() {
   const [isDatePickerModalOpen, setIsDatePickerModalOpen] = useState(false)
   const [isMigrateStatsModalOpen, setIsMigrateStatsModalOpen] = useState(false)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false)
+  const [isSetPuzzleModalOpen, setIsSetPuzzleModalOpen] = useState(false)
   const [currentRowClass, setCurrentRowClass] = useState('')
   const [isGameLost, setIsGameLost] = useState(false)
   const [isDarkMode, setIsDarkMode] = useState(
@@ -84,7 +87,9 @@ function App() {
   )
   const [isRevealing, setIsRevealing] = useState(false)
   const [guesses, setGuesses] = useState<string[]>(() => {
-    const loaded = loadGameStateFromLocalStorage(isLatestGame)
+    const loaded = isCustomGame
+      ? null
+      : loadGameStateFromLocalStorage(isLatestGame)
     if (loaded?.solution !== solution) {
       return []
     }
@@ -166,7 +171,9 @@ function App() {
   }
 
   useEffect(() => {
-    saveGameStateToLocalStorage(getIsLatestGame(), { guesses, solution })
+    if (!isCustomGame) {
+      saveGameStateToLocalStorage(getIsLatestGame(), { guesses, solution })
+    }
   }, [guesses])
 
   useEffect(() => {
@@ -177,11 +184,11 @@ function App() {
 
       showSuccessAlert(winMessage, {
         delayMs,
-        onClose: () => setIsStatsModalOpen(true),
+        onClose: () => !isCustomGame && setIsStatsModalOpen(true),
       })
     }
 
-    if (isGameLost) {
+    if (isGameLost && !isCustomGame) {
       setTimeout(() => {
         setIsStatsModalOpen(true)
       }, (solution.length + 1) * REVEAL_TIME_MS)
@@ -279,9 +286,22 @@ function App() {
           setIsStatsModalOpen={setIsStatsModalOpen}
           setIsDatePickerModalOpen={setIsDatePickerModalOpen}
           setIsSettingsModalOpen={setIsSettingsModalOpen}
+          setIsSetPuzzleModalOpen={setIsSetPuzzleModalOpen}
         />
 
-        {!isLatestGame && (
+        {isCustomGame && (
+          <div className="flex items-center justify-center">
+            <PuzzleIcon className="h-6 w-6 stroke-gray-600 dark:stroke-gray-300" />
+            <p className="ml-1 text-base text-gray-600 dark:text-gray-300">
+              Puzzle from a friend ·{' '}
+              <a className="underline" href={window.location.pathname}>
+                today's word
+              </a>
+            </p>
+          </div>
+        )}
+
+        {!isLatestGame && !isCustomGame && (
           <div className="flex items-center justify-center">
             <ClockIcon className="h-6 w-6 stroke-gray-600 dark:stroke-gray-300" />
             <p className="text-base text-gray-600 dark:text-gray-300">
@@ -348,6 +368,10 @@ function App() {
           <MigrateStatsModal
             isOpen={isMigrateStatsModalOpen}
             handleClose={() => setIsMigrateStatsModalOpen(false)}
+          />
+          <SetPuzzleModal
+            isOpen={isSetPuzzleModalOpen}
+            handleClose={() => setIsSetPuzzleModalOpen(false)}
           />
           <SettingsModal
             isOpen={isSettingsModalOpen}
